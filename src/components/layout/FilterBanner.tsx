@@ -10,6 +10,8 @@ interface FilterBannerProps {
   fittingsCount: number;
   industryProductsCount?: number;
   industrySkillsCount?: number;
+  explorationFittingsCount?: number;
+  explorationSkillsCount?: number;
   onReset: () => void;
 }
 
@@ -22,6 +24,8 @@ export function FilterBanner({
   fittingsCount,
   industryProductsCount = 0,
   industrySkillsCount = 0,
+  explorationFittingsCount = 0,
+  explorationSkillsCount = 0,
   onReset,
 }: FilterBannerProps) {
   if (cloneFilter === 'all') return null;
@@ -33,6 +37,8 @@ export function FilterBanner({
       ? `— Mostrando ${guidesCount} guías compatibles.`
       : route.guideId === 'industry'
       ? `— ${industryProductsCount} líneas de producto y ${industrySkillsCount} skills industriales compatibles.`
+      : route.guideId === 'exploration'
+      ? `— ${explorationFittingsCount} fittings de exploración y ${explorationSkillsCount} skills compatibles.`
       : `— ${shipsCount} naves, ${skillsCount} skills y ${fittingsCount} fittings compatibles.`;
 
   return (

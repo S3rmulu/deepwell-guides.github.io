@@ -13,6 +13,12 @@ import {
   MODULE_SEARCH_KEYWORDS,
   normalizeSearch,
 } from './guides/industry/searchIndex';
+import { EXPLORATION_FITTINGS_LIST, EXPLORATION_SKILLS_BIBLE } from './guides/exploration/data';
+import {
+  getExplorationSearchMatches,
+  matchesExplorationFittingQuery,
+  matchesExplorationSkillQuery,
+} from './guides/exploration/searchIndex';
 import { matchesClone } from './components/ui/cloneBadges';
 import { Header } from './components/layout/Header';
 import { MobileControlsBar } from './components/layout/MobileControlsBar';
@@ -22,6 +28,7 @@ import { MobileModuleDrawerHandle } from './components/layout/MobileModuleDrawer
 import { HubPage } from './pages/HubPage';
 import { MiningGuideLayout } from './guides/mining/MiningGuideLayout';
 import { IndustryGuideLayout } from './guides/industry/IndustryGuideLayout';
+import { ExplorationGuideLayout } from './guides/exploration/ExplorationGuideLayout';
 import { SpecialtyTab } from './guides/mining/sections/SpecialtiesSection';
 
 const VISUAL_MODE_STORAGE_KEY = 'deepwell-visual-mode';
@@ -319,6 +326,27 @@ export function App() {
     [searchQuery, cloneFilter]
   );
 
+  const filteredExplorationFittings = useMemo(() => {
+    const query = normalizeSearch(searchQuery);
+    return EXPLORATION_FITTINGS_LIST.filter(
+      (fit) =>
+        matchesClone(fit.clone, cloneFilter) && matchesExplorationFittingQuery(fit, query)
+    );
+  }, [cloneFilter, searchQuery]);
+
+  const filteredExplorationSkills = useMemo(() => {
+    const query = normalizeSearch(searchQuery);
+    return EXPLORATION_SKILLS_BIBLE.filter(
+      (skill) =>
+        matchesClone(skill.clone, cloneFilter) && matchesExplorationSkillQuery(skill, query)
+    );
+  }, [cloneFilter, searchQuery]);
+
+  const explorationMatchCounts = useMemo(
+    () => getExplorationSearchMatches(searchQuery, cloneFilter),
+    [searchQuery, cloneFilter]
+  );
+
   const visibleInvalidSlug =
     invalidSlug && invalidSlug !== dismissedInvalidSlug ? invalidSlug : undefined;
 
@@ -369,6 +397,8 @@ export function App() {
         fittingsCount={filteredFittings.length}
         industryProductsCount={filteredIndustryProducts.length}
         industrySkillsCount={bannerIndustrySkillsCount}
+        explorationFittingsCount={filteredExplorationFittings.length}
+        explorationSkillsCount={filteredExplorationSkills.length}
         onReset={() => handleCloneFilterChange('all')}
       />
 
@@ -393,6 +423,27 @@ export function App() {
             matchCounts={industryMatchCounts}
             products={filteredIndustryProducts}
             skills={filteredIndustrySkills}
+            onResetFilters={handleResetFilters}
+            onResetSearch={handleResetSearch}
+            drawerRef={drawerRef}
+            isDrawerOpen={isDrawerOpen}
+            onOpenDrawer={handleOpenDrawer}
+            onDrawerOpenChange={setIsDrawerOpen}
+          />
+        ) : route.guideId === 'exploration' ? (
+          <ExplorationGuideLayout
+            activeModule={route.moduleId}
+            cloneFilter={cloneFilter}
+            searchQuery={searchQuery}
+            visualMode={visualMode}
+            invalidSlug={visibleInvalidSlug}
+            onDismissInvalidSlug={() => setDismissedInvalidSlug(invalidSlug)}
+            matchCounts={explorationMatchCounts}
+            fittings={filteredExplorationFittings}
+            skills={filteredExplorationSkills}
+            copiedId={copiedId}
+            copyErrorId={copyErrorId}
+            onCopyEft={handleCopyEft}
             onResetFilters={handleResetFilters}
             onResetSearch={handleResetSearch}
             drawerRef={drawerRef}

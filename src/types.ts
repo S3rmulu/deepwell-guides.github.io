@@ -2,7 +2,7 @@ export type CloneFilter = 'all' | 'alpha' | 'expert' | 'omega';
 
 export type VisualMode = 'dossier' | 'cards';
 
-export type GuideId = 'mining' | 'industry';
+export type GuideId = 'mining' | 'industry' | 'exploration';
 
 export type MiningModuleGroup = 'Fundamentos' | 'Flota & Skills' | 'Operaciones & Fittings';
 export type IndustryModuleGroup =
@@ -10,8 +10,13 @@ export type IndustryModuleGroup =
   | 'Producción & Logística'
   | 'Escala T2, Reacciones & Alianza'
   | 'Herramientas & Habilidades';
+export type ExplorationModuleGroup =
+  | 'Fundamentos & HUD'
+  | 'Escaneo, WH & Rutas'
+  | 'Sitios & Anomalías'
+  | 'Naves, Fittings & Skills';
 
-export type ModuleGroup = MiningModuleGroup | IndustryModuleGroup;
+export type ModuleGroup = MiningModuleGroup | IndustryModuleGroup | ExplorationModuleGroup;
 
 export type MiningModuleId =
   | 'overview'
@@ -34,12 +39,24 @@ export type IndustryModuleId =
   | 'tools'
   | 'skills';
 
-export type GuideModuleId = MiningModuleId | IndustryModuleId;
+export type ExplorationModuleId =
+  | 'overview'
+  | 'interfaces'
+  | 'scanning'
+  | 'wormholes'
+  | 'navigation'
+  | 'hacking'
+  | 'deepflow'
+  | 'fittings'
+  | 'skills';
+
+export type GuideModuleId = MiningModuleId | IndustryModuleId | ExplorationModuleId;
 
 export type WikiRoute =
   | { view: 'hub' }
   | { view: 'guide'; guideId: 'mining'; moduleId: MiningModuleId }
-  | { view: 'guide'; guideId: 'industry'; moduleId: IndustryModuleId };
+  | { view: 'guide'; guideId: 'industry'; moduleId: IndustryModuleId }
+  | { view: 'guide'; guideId: 'exploration'; moduleId: ExplorationModuleId };
 
 export interface GuideModuleMeta<TId extends string = GuideModuleId> {
   id: TId;

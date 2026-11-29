@@ -1,6 +1,10 @@
 import { ChevronRight, RotateCcw, Sparkles, User } from 'lucide-react';
 import { GuideCardItem, VisualMode } from '../types';
-import { getIndustryModuleHref, getMiningModuleHref } from '../router/useHashRoute';
+import {
+  getExplorationModuleHref,
+  getIndustryModuleHref,
+  getMiningModuleHref,
+} from '../router/useHashRoute';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { TacticalGridBackground } from '@/components/ui/TacticalGridBackground';
 
@@ -14,6 +18,9 @@ function getGuidePrimaryHref(guideId: string): string {
   if (guideId === 'industry-reactions') {
     return getIndustryModuleHref('overview');
   }
+  if (guideId === 'exploration-wh') {
+    return getExplorationModuleHref('overview');
+  }
   return getMiningModuleHref('overview');
 }
 
@@ -24,6 +31,14 @@ function getGuideQuickLinks(guideId: string): { id: string; label: string; href:
       { id: 't1', label: 'Fabricación T1', href: getIndustryModuleHref('t1') },
       { id: 'reactions', label: 'Reacciones & Moon Goo', href: getIndustryModuleHref('reactions') },
       { id: 'tools', label: 'Herramientas & Enlaces', href: getIndustryModuleHref('tools') },
+    ];
+  }
+  if (guideId === 'exploration-wh') {
+    return [
+      { id: 'scanning', label: 'Escaneo & Sondas', href: getExplorationModuleHref('scanning') },
+      { id: 'hacking', label: 'Hackeo Datos & Reliquias', href: getExplorationModuleHref('hacking') },
+      { id: 'deepflow', label: 'Deepflow Rift', href: getExplorationModuleHref('deepflow') },
+      { id: 'fittings', label: 'Fittings 3 Fragatas EFT', href: getExplorationModuleHref('fittings') },
     ];
   }
   return [

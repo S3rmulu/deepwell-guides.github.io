@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ExplorationModuleId,
   GuideId,
   GuideModuleId,
   IndustryModuleId,
@@ -80,6 +81,56 @@ const SLUG_TO_INDUSTRY_MODULE: Record<string, IndustryModuleId> = {
   habilidades: 'skills',
 };
 
+const EXPLORATION_MODULE_TO_SLUG: Record<ExplorationModuleId, string> = {
+  overview: 'resumen',
+  interfaces: 'interfaces',
+  scanning: 'sondas',
+  wormholes: 'wormholes',
+  navigation: 'navegacion',
+  hacking: 'hacking',
+  deepflow: 'deepflow',
+  fittings: 'fittings',
+  skills: 'skills',
+};
+
+const SLUG_TO_EXPLORATION_MODULE: Record<string, ExplorationModuleId> = {
+  resumen: 'overview',
+  overview: 'overview',
+  doctrina: 'overview',
+  interfaces: 'interfaces',
+  bookmarks: 'interfaces',
+  marcadores: 'interfaces',
+  hud: 'interfaces',
+  sondas: 'scanning',
+  scanning: 'scanning',
+  escaneo: 'scanning',
+  escaner: 'scanning',
+  wormholes: 'wormholes',
+  wh: 'wormholes',
+  agujeros: 'wormholes',
+  navegacion: 'navigation',
+  navigation: 'navigation',
+  dscan: 'navigation',
+  'd-scan': 'navigation',
+  rutas: 'navigation',
+  mapa: 'navigation',
+  hacking: 'hacking',
+  hackeo: 'hacking',
+  reliquias: 'hacking',
+  datos: 'hacking',
+  relic: 'hacking',
+  data: 'hacking',
+  deepflow: 'deepflow',
+  rift: 'deepflow',
+  grieta: 'deepflow',
+  fittings: 'fittings',
+  naves: 'fittings',
+  fits: 'fittings',
+  skills: 'skills',
+  habilidades: 'skills',
+  herramientas: 'skills',
+};
+
 export interface ParsedHashResult {
   route: WikiRoute;
   params: URLSearchParams;
@@ -119,6 +170,14 @@ export function getIndustryModuleHref(
   return appendQueryParams(base, params);
 }
 
+export function getExplorationModuleHref(
+  moduleId: ExplorationModuleId,
+  params?: Record<string, string | undefined>
+): string {
+  const base = `#/exploracion/${EXPLORATION_MODULE_TO_SLUG[moduleId]}`;
+  return appendQueryParams(base, params);
+}
+
 export function getGuideModuleHref(
   guideId: GuideId,
   moduleId: GuideModuleId,
@@ -129,6 +188,12 @@ export function getGuideModuleHref(
       moduleId in INDUSTRY_MODULE_TO_SLUG ? moduleId : 'overview'
     ) as IndustryModuleId;
     return getIndustryModuleHref(indMod, params);
+  }
+  if (guideId === 'exploration') {
+    const expMod = (
+      moduleId in EXPLORATION_MODULE_TO_SLUG ? moduleId : 'overview'
+    ) as ExplorationModuleId;
+    return getExplorationModuleHref(expMod, params);
   }
   const minMod = (
     moduleId in MINING_MODULE_TO_SLUG ? moduleId : 'overview'
@@ -191,6 +256,27 @@ export function parseHash(hash: string): ParsedHashResult {
     }
     return {
       route: { view: 'guide', guideId: 'industry', moduleId: 'overview' },
+      params,
+      invalidSlug: sub,
+    };
+  }
+
+  if (section === 'exploracion' || section === 'exploration') {
+    if (!sub) {
+      return {
+        route: { view: 'guide', guideId: 'exploration', moduleId: 'overview' },
+        params,
+      };
+    }
+    const mapped = SLUG_TO_EXPLORATION_MODULE[sub];
+    if (mapped) {
+      return {
+        route: { view: 'guide', guideId: 'exploration', moduleId: mapped },
+        params,
+      };
+    }
+    return {
+      route: { view: 'guide', guideId: 'exploration', moduleId: 'overview' },
       params,
       invalidSlug: sub,
     };
@@ -285,6 +371,19 @@ export function useHashRoute() {
     []
   );
 
+  const navigateToExplorationModule = useCallback(
+    (moduleId: ExplorationModuleId, params?: Record<string, string | undefined>) => {
+      const target = getExplorationModuleHref(moduleId, params);
+      if (window.location.hash !== target) {
+        window.location.hash = target;
+      } else {
+        setParsed(parseHash(target));
+        scrollToTopAccessible();
+      }
+    },
+    []
+  );
+
   return {
     route: parsed.route,
     params: parsed.params,
@@ -292,5 +391,6 @@ export function useHashRoute() {
     navigateToHub,
     navigateToMiningModule,
     navigateToIndustryModule,
+    navigateToExplorationModule,
   };
 }
