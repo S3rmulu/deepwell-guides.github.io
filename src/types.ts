@@ -52,8 +52,11 @@ export type ExplorationModuleId =
 
 export type GuideModuleId = MiningModuleId | IndustryModuleId | ExplorationModuleId;
 
+export type ToolId = 'mineral-calculator';
+
 export type WikiRoute =
   | { view: 'hub' }
+  | { view: 'tool'; toolId: ToolId }
   | { view: 'guide'; guideId: 'mining'; moduleId: MiningModuleId }
   | { view: 'guide'; guideId: 'industry'; moduleId: IndustryModuleId }
   | { view: 'guide'; guideId: 'exploration'; moduleId: ExplorationModuleId };

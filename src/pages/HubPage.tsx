@@ -1,9 +1,10 @@
-import { ChevronRight, RotateCcw, Sparkles, User } from 'lucide-react';
+import { Calculator, ChevronRight, MapPin, RotateCcw, Sparkles, User, Wrench } from 'lucide-react';
 import { GuideCardItem, VisualMode } from '../types';
 import {
   getExplorationModuleHref,
   getIndustryModuleHref,
   getMiningModuleHref,
+  getToolHref,
 } from '../router/useHashRoute';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { TacticalGridBackground } from '@/components/ui/TacticalGridBackground';
@@ -266,6 +267,77 @@ export function HubPage({ guides, visualMode, onResetFilters }: HubPageProps) {
           ))}
         </div>
       )}
+
+      {/* Tools Section below Guides */}
+      <section aria-label="Herramientas tácticas e industriales" className="space-y-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400 inline-flex items-center gap-1.5">
+            <Wrench className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            <span>Herramientas · Utilidades de Mercado e Industria</span>
+          </h2>
+          <span className="text-[11px] font-mono text-zinc-500">
+            Fuzzwork Live · Goonmetrics XML
+          </span>
+        </div>
+
+        <SpotlightCard
+          tone="amber"
+          className={
+            visualMode === 'dossier'
+              ? 'rounded-lg border border-amber-500/40 bg-zinc-950 p-5 sm:p-6'
+              : 'rounded-xl border border-zinc-700/90 bg-zinc-900/70 hover:border-amber-500/60 p-5 sm:p-6 shadow-lg transition-all'
+          }
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2.5 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-400">
+                  <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Calculadora Interactiva</span>
+                </span>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  ACTIVA · PRECIOS EN VIVO
+                </span>
+              </div>
+
+              <h3 className="text-lg sm:text-xl font-bold text-zinc-100">
+                Calculadora de Venta de Minerales y Recursos
+              </h3>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                Calcula el valor neto de tus <strong className="text-zinc-100">Menas</strong>,{' '}
+                <strong className="text-zinc-100">Hielo</strong>,{' '}
+                <strong className="text-zinc-100">Gas</strong> y{' '}
+                <strong className="text-zinc-100">Moon Ores</strong> (crudos o comprimidos), pega
+                directo desde tu Mining Hold de EVE y compara el retorno neto con impuestos o
+                buyback entre estaciones.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {['Jita 4-4', 'O4T-Z5 · Dracarys. Prime', 'C-J6MT · 1st Taj Mahgoon'].map(
+                  (stationLabel) => (
+                    <span
+                      key={stationLabel}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300"
+                    >
+                      <MapPin className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />
+                      {stationLabel}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+
+            <a
+              href={getToolHref('mineral-calculator')}
+              className="tactical-btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm transition-colors shrink-0"
+            >
+              <Calculator className="w-4 h-4" aria-hidden="true" />
+              <span>Abrir Calculadora</span>
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
+        </SpotlightCard>
+      </section>
     </div>
   );
 }

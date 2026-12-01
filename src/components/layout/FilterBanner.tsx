@@ -28,7 +28,7 @@ export function FilterBanner({
   explorationSkillsCount = 0,
   onReset,
 }: FilterBannerProps) {
-  if (cloneFilter === 'all') return null;
+  if (cloneFilter === 'all' || route.view === 'tool') return null;
 
   const isExpert = cloneFilter === 'expert';
 

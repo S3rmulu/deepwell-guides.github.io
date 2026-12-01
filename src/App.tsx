@@ -26,6 +26,7 @@ import { FilterBanner } from './components/layout/FilterBanner';
 import { Footer } from './components/layout/Footer';
 import { MobileModuleDrawerHandle } from './components/layout/MobileModuleDrawer';
 import { HubPage } from './pages/HubPage';
+import { MineralCalculatorPage } from './tools/mineral-calculator/MineralCalculatorPage';
 import { MiningGuideLayout } from './guides/mining/MiningGuideLayout';
 import { IndustryGuideLayout } from './guides/industry/IndustryGuideLayout';
 import { ExplorationGuideLayout } from './guides/exploration/ExplorationGuideLayout';
@@ -412,6 +413,8 @@ export function App() {
             visualMode={visualMode}
             onResetFilters={handleResetFilters}
           />
+        ) : route.view === 'tool' ? (
+          <MineralCalculatorPage visualMode={visualMode} />
         ) : route.guideId === 'industry' ? (
           <IndustryGuideLayout
             activeModule={route.moduleId}

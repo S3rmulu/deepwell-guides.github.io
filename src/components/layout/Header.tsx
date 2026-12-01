@@ -40,6 +40,7 @@ export function Header({
   searchInputRef,
 }: HeaderProps) {
   const isGuide = route.view === 'guide';
+  const isHub = route.view === 'hub';
   const hasActiveMobileFilter = Boolean(searchQuery.trim()) || cloneFilter !== 'all';
 
   return (
@@ -69,7 +70,7 @@ export function Header({
 
           <a
             href={getHubHref()}
-            aria-current={!isGuide ? 'page' : undefined}
+            aria-current={isHub ? 'page' : undefined}
             className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 rounded-lg"
           >
             <img
@@ -209,10 +210,10 @@ export function Header({
 
           {/* Hub / Guide Switcher */}
           <a
-            href={isGuide ? getHubHref() : getMiningModuleHref('overview')}
+            href={!isHub ? getHubHref() : getMiningModuleHref('overview')}
             className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-700 bg-zinc-900 hover:border-amber-500/60 text-zinc-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            {isGuide ? (
+            {!isHub ? (
               <>
                 <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">Guías</span>

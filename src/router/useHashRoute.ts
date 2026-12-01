@@ -5,6 +5,7 @@ import {
   GuideModuleId,
   IndustryModuleId,
   MiningModuleId,
+  ToolId,
   WikiRoute,
 } from '../types';
 
@@ -141,6 +142,13 @@ export function getHubHref(): string {
   return '#/guias';
 }
 
+export function getToolHref(toolId: ToolId): string {
+  if (toolId === 'mineral-calculator') {
+    return '#/herramientas/calculadora-minerales';
+  }
+  return '#/herramientas/calculadora-minerales';
+}
+
 function appendQueryParams(
   base: string,
   params?: Record<string, string | undefined>
@@ -217,6 +225,23 @@ export function parseHash(hash: string): ParsedHashResult {
   const [section, sub] = cleanedPath.split('/').filter(Boolean);
   if (section === 'guias' || section === 'hub') {
     return { route: { view: 'hub' }, params };
+  }
+
+  if (section === 'herramientas' || section === 'tools') {
+    if (
+      !sub ||
+      sub === 'calculadora-minerales' ||
+      sub === 'calculadora' ||
+      sub === 'minerales' ||
+      sub === 'mineral-calculator'
+    ) {
+      return { route: { view: 'tool', toolId: 'mineral-calculator' }, params };
+    }
+    return {
+      route: { view: 'tool', toolId: 'mineral-calculator' },
+      params,
+      invalidSlug: sub,
+    };
   }
 
   if (section === 'mineria' || section === 'mining') {
@@ -298,7 +323,9 @@ function scrollToTopAccessible(): void {
 }
 
 function getRouteKey(route: WikiRoute): string {
-  return route.view === 'hub' ? 'hub' : `${route.guideId}:${route.moduleId}`;
+  if (route.view === 'hub') return 'hub';
+  if (route.view === 'tool') return `tool:${route.toolId}`;
+  return `${route.guideId}:${route.moduleId}`;
 }
 
 export function useHashRoute() {
