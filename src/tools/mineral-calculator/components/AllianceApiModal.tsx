@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -31,19 +31,27 @@ export function AllianceApiModal({ isOpen, config, onClose, onSave }: AllianceAp
     sampleSell?: number;
     corsLikely?: boolean;
   } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropPointerDownRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setDraft(config);
     setTestResult(null);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, config, onClose]);
+  }, [isOpen, config]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
 
   const handleStationInput = (key: 'o4t-dracarys' | 'cj6mt-taj-mahgoon', value: string) => {
     const extracted = value.includes('showinfo:') ? extractStationIdFromInput(value) : value.replace(/\s+/g, '');
@@ -91,13 +99,24 @@ export function AllianceApiModal({ isOpen, config, onClose, onSave }: AllianceAp
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="Modal"
       aria-labelledby="alliance-api-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (isOpen) onClose();
+      }}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === dialogRef.current;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        const shouldClose = e.target === dialogRef.current && backdropPointerDownRef.current;
+        backdropPointerDownRef.current = false;
+        if (shouldClose) onClose();
       }}
     >
       <div className="w-full max-w-2xl rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
@@ -297,6 +316,6 @@ export function AllianceApiModal({ isOpen, config, onClose, onSave }: AllianceAp
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

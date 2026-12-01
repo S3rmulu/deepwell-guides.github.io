@@ -24,7 +24,8 @@ export function resolveUnitPrice(
   manualOverrides: ManualOverridesMap
 ): { unitPrice: number; source: PriceSource; isManualOverride: boolean } {
   const override = manualOverrides[stationId]?.[typeId];
-  const wantsSell = saleMode === 'sell-order';
+  // Sell Order and Buyback both use Sell Orders as baseline; Buy Instant uses Buy Orders
+  const wantsSell = saleMode === 'sell-order' || saleMode === 'buyback';
 
   if (override) {
     const manualVal = wantsSell ? override.sell ?? override.buy : override.buy ?? override.sell;
@@ -38,7 +39,6 @@ export function resolveUnitPrice(
     return { unitPrice: 0, source: 'jita-fallback', isManualOverride: false };
   }
 
-  // Buy-instant and Buyback use Buy orders as baseline; Sell-order uses Sell orders
   const unitPrice = wantsSell ? quote.sell : quote.buy;
   return {
     unitPrice: Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : 0,

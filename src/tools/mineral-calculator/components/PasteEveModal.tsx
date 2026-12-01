@@ -18,24 +18,25 @@ Compressed Monazite\t1,200\tExceptional Moon Ores`;
 
 export function PasteEveModal({ isOpen, onClose, onImport }: PasteEveModalProps) {
   const [rawText, setRawText] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const backdropPointerDownRef = useRef(false);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const timer = window.setTimeout(() => textareaRef.current?.focus(), 40);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen, onClose]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      textareaRef.current?.focus();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
 
   const parsed = useMemo(() => parseEveClipboard(rawText), [rawText]);
-
-  if (!isOpen) return null;
 
   const handleConfirm = (mode: 'append' | 'replace') => {
     if (parsed.matched.length === 0) return;
@@ -45,13 +46,24 @@ export function PasteEveModal({ isOpen, onClose, onImport }: PasteEveModalProps)
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="Modal"
       aria-labelledby="paste-eve-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (isOpen) onClose();
+      }}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === dialogRef.current;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        const shouldClose = e.target === dialogRef.current && backdropPointerDownRef.current;
+        backdropPointerDownRef.current = false;
+        if (shouldClose) onClose();
       }}
     >
       <div className="w-full max-w-2xl rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
@@ -182,6 +194,6 @@ export function PasteEveModal({ isOpen, onClose, onImport }: PasteEveModalProps)
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

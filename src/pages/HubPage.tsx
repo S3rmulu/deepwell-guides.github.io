@@ -275,7 +275,7 @@ export function HubPage({ guides, visualMode, onResetFilters }: HubPageProps) {
             <Wrench className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
             <span>Herramientas · Utilidades de Mercado e Industria</span>
           </h2>
-          <span className="text-[11px] font-mono text-zinc-500">
+          <span className="text-[11px] font-mono text-zinc-400">
             Fuzzwork Live · Goonmetrics XML
           </span>
         </div>

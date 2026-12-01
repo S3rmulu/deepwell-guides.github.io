@@ -6,6 +6,8 @@ export type SaleMode = 'buy-instant' | 'sell-order' | 'buyback';
 
 export type PriceSource = 'fuzzwork' | 'goonmetrics' | 'jita-fallback' | 'manual';
 
+export type OreRarityTier = 'base' | 'grade-2' | 'grade-3' | 'grade-4';
+
 export interface MaterialItem {
   typeId: number;
   name: string;
@@ -13,6 +15,10 @@ export interface MaterialItem {
   subGroup: string;
   isCompressed: boolean;
   volumeM3: number;
+  /** Shared key grouping rarity variants of the same ore (e.g. 'veldspar') */
+  familyKey?: string;
+  rarityTier?: OreRarityTier;
+  rarityLabel?: string;
   /** Optional alternate names accepted by EVE clipboard parser */
   aliases?: string[];
 }

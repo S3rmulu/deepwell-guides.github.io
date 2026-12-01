@@ -69,7 +69,7 @@
     button:not(.compact-control),
     select,
     textarea,
-    input:not([type='checkbox'], [type='radio'], [type='range']),
+    input:not([type='checkbox'], [type='radio'], [type='range'], .compact-control),
     [role='button'],
     nav a
   ) {
@@ -224,6 +224,37 @@
       --drawer-backdrop: 0;
     }
   }
+}
+
+/* Modales nativos centrados con <dialog> */
+.Modal {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0.75rem;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+@media (min-width: 640px) {
+  .Modal {
+    padding: 1rem;
+  }
+}
+
+.Modal[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.Modal::backdrop {
+  background: rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(4px);
 }
 
 /* 21st.dev Interactive Content Reveal / Spotlight Card */

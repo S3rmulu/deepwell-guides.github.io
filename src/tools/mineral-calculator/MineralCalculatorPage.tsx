@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   Box,
   Calculator,
   Check,
+  ChevronDown,
   ClipboardCopy,
   ClipboardPaste,
   Coins,
   Layers,
   Loader2,
   MapPin,
-  Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Settings2,
+  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ import {
   ManualOverridesMap,
   MaterialCategory,
   MaterialItem,
+  OreRarityTier,
   PriceSource,
   SaleMode,
   StationFetchStatus,
@@ -61,6 +63,7 @@ import {
 import { mergeBasketItems } from './utils/eveClipboardParser';
 import { AllianceApiModal } from './components/AllianceApiModal';
 import { PasteEveModal } from './components/PasteEveModal';
+import { QuantityStepper } from './components/QuantityStepper';
 
 interface MineralCalculatorPageProps {
   visualMode: VisualMode;
@@ -135,6 +138,162 @@ function getSourceBadgeMeta(source: PriceSource): { label: string; className: st
   }
 }
 
+function getRarityBadgeClass(tier?: OreRarityTier): string {
+  switch (tier) {
+    case 'grade-2':
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+    case 'grade-3':
+      return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
+    case 'grade-4':
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+    default:
+      return 'bg-zinc-800/80 text-zinc-300 border-zinc-700';
+  }
+}
+
+interface DecimalPercentInputProps {
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (nextValue: number) => void;
+  className?: string;
+}
+
+function DecimalPercentInput({ value, min, max, onCommit, className }: DecimalPercentInputProps) {
+  const [isFocused, setIsFocused] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [isDirty, setIsDirty] = useState(false);
+  const skipCommitOnBlurRef = useRef(false);
+  const displayValue = Number.isFinite(value) ? String(value) : '0';
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      spellCheck={false}
+      value={isFocused ? draft : displayValue}
+      onFocus={(e) => {
+        skipCommitOnBlurRef.current = false;
+        setIsFocused(true);
+        setIsDirty(false);
+        setDraft(displayValue);
+        e.currentTarget.select();
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (!/^\d*[.,]?\d*$/.test(raw)) return;
+        skipCommitOnBlurRef.current = false;
+        setIsDirty(true);
+        setDraft(raw);
+      }}
+      onBlur={() => {
+        setIsFocused(false);
+        if (skipCommitOnBlurRef.current) {
+          skipCommitOnBlurRef.current = false;
+          return;
+        }
+        if (!isDirty) return;
+        setIsDirty(false);
+        const normalized = draft.trim().replace(',', '.');
+        if (normalized === '' || normalized === '.') {
+          if (min === 0) onCommit(0);
+          return;
+        }
+        const parsed = Number(normalized);
+        if (!Number.isFinite(parsed)) return;
+        onCommit(Math.min(max, Math.max(min, parsed)));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
+        } else if (e.key === 'Escape') {
+          skipCommitOnBlurRef.current = true;
+          setIsDirty(false);
+          setDraft(displayValue);
+          e.currentTarget.blur();
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
+interface InlinePriceInputProps {
+  unitPrice: number;
+  isManualOverride: boolean;
+  ariaLabel: string;
+  onCommit: (rawValue: string) => void;
+}
+
+function InlinePriceInput({
+  unitPrice,
+  isManualOverride,
+  ariaLabel,
+  onCommit,
+}: InlinePriceInputProps) {
+  const [isFocused, setIsFocused] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [isDirty, setIsDirty] = useState(false);
+  const skipCommitOnBlurRef = useRef(false);
+  const formattedExternal = isManualOverride
+    ? String(unitPrice)
+    : String(Number(unitPrice.toFixed(2)));
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      spellCheck={false}
+      value={isFocused ? draft : formattedExternal}
+      aria-label={ariaLabel}
+      title="Editable: sobrescribe el precio unitario para esta estación"
+      onFocus={(e) => {
+        skipCommitOnBlurRef.current = false;
+        setIsFocused(true);
+        setIsDirty(false);
+        setDraft(formattedExternal);
+        e.currentTarget.select();
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (!/^\d*[.,]?\d*$/.test(raw)) return;
+        skipCommitOnBlurRef.current = false;
+        setIsDirty(true);
+        setDraft(raw);
+      }}
+      onBlur={() => {
+        setIsFocused(false);
+        if (skipCommitOnBlurRef.current) {
+          skipCommitOnBlurRef.current = false;
+          return;
+        }
+        if (!isDirty) return;
+        setIsDirty(false);
+        const trimmed = draft.trim().replace(',', '.');
+        if (trimmed === '.') return;
+        onCommit(trimmed);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
+        } else if (e.key === 'Escape') {
+          skipCommitOnBlurRef.current = true;
+          setIsDirty(false);
+          setDraft(formattedExternal);
+          e.currentTarget.blur();
+        }
+      }}
+      className={`compact-control w-20 sm:w-24 rounded px-1.5 py-1 text-right font-mono border ${
+        isManualOverride
+          ? 'bg-purple-500/10 border-purple-500/50 text-purple-200'
+          : 'bg-zinc-900 border-zinc-800 focus:border-amber-500/70 text-zinc-200'
+      }`}
+    />
+  );
+}
+
 export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps) {
   const [selectedStation, setSelectedStation] = useState<StationId>(() => {
     const saved = readStorage<StationId>(STATION_STORAGE_KEY, 'jita-4-4');
@@ -143,6 +302,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
   const [activeCategory, setActiveCategory] = useState<MaterialCategory>('ore');
   const [compressedFilter, setCompressedFilter] = useState<'compressed' | 'raw'>('compressed');
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [expandedOreFamilies, setExpandedOreFamilies] = useState<Record<string, boolean>>({});
 
   const [basket, setBasket] = useState<BasketItem[]>(() =>
     readStorage<BasketItem[]>(BASKET_STORAGE_KEY, [])
@@ -335,16 +495,11 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
     });
   }, []);
 
-  const incrementItem = useCallback((typeId: number, delta: number) => {
-    setBasket((prev) => {
-      const current = prev.find((item) => item.typeId === typeId)?.quantity ?? 0;
-      const next = Math.max(0, current + delta);
-      if (next <= 0) return prev.filter((item) => item.typeId !== typeId);
-      if (current > 0) {
-        return prev.map((item) => (item.typeId === typeId ? { ...item, quantity: next } : item));
-      }
-      return [...prev, { typeId, quantity: next }];
-    });
+  const toggleOreFamily = useCallback((familyKey: string) => {
+    setExpandedOreFamilies((prev) => ({
+      ...prev,
+      [familyKey]: !prev[familyKey],
+    }));
   }, []);
 
   const handlePasteImport = useCallback(
@@ -364,7 +519,8 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
         } else {
           const parsed = Number(trimmed.replace(',', '.'));
           if (!Number.isFinite(parsed) || parsed < 0) return prev;
-          const field = taxes.saleMode === 'sell-order' ? 'sell' : 'buy';
+          const field =
+            taxes.saleMode === 'sell-order' || taxes.saleMode === 'buyback' ? 'sell' : 'buy';
           stationOverrides[typeId] = {
             ...(stationOverrides[typeId] ?? {}),
             [field]: parsed,
@@ -384,21 +540,39 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
     });
   }, [selectedStation]);
 
-  // Filtered catalog items
-  const filteredCatalog = useMemo(() => {
+  // Group catalog items by familyKey across ALL 4 tabs (ore, ice, gas, moon)
+  const catalogFamilies = useMemo(() => {
+    const wantCompressed = compressedFilter === 'compressed';
     const q = catalogSearch.trim().toLowerCase();
-    return MATERIALS_CATALOG.filter((item) => {
-      if (item.category !== activeCategory) return false;
-      if (activeCategory !== 'gas') {
-        const wantCompressed = compressedFilter === 'compressed';
-        if (item.isCompressed !== wantCompressed) return false;
+
+    const grouped = new Map<string, MaterialItem[]>();
+    for (const item of MATERIALS_CATALOG) {
+      if (item.category !== activeCategory || item.isCompressed !== wantCompressed) continue;
+      const key = item.familyKey ?? String(item.typeId);
+      const list = grouped.get(key) ?? [];
+      list.push(item);
+      grouped.set(key, list);
+    }
+
+    const families: { familyKey: string; base: MaterialItem; variants: MaterialItem[]; forceOpen: boolean }[] = [];
+    for (const [familyKey, variants] of grouped.entries()) {
+      const base = variants[0];
+      if (!q) {
+        families.push({ familyKey, base, variants, forceOpen: false });
+        continue;
       }
-      if (!q) return true;
-      return (
-        item.name.toLowerCase().includes(q) ||
-        item.subGroup.toLowerCase().includes(q)
+      const matchingVariants = variants.filter(
+        (v) =>
+          v.name.toLowerCase().includes(q) ||
+          v.subGroup.toLowerCase().includes(q) ||
+          (v.rarityLabel ? v.rarityLabel.toLowerCase().includes(q) : false)
       );
-    });
+      if (matchingVariants.length > 0) {
+        const matchedNonBase = matchingVariants.some((v) => v.typeId !== base.typeId);
+        families.push({ familyKey, base, variants, forceOpen: matchedNonBase });
+      }
+    }
+    return families;
   }, [activeCategory, compressedFilter, catalogSearch]);
 
   // Summaries for all 3 stations (for active display + comparison table)
@@ -440,7 +614,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
         ? `Venta Instantánea (Tax ${taxes.salesTaxPct}%)`
         : taxes.saleMode === 'sell-order'
         ? `Orden de Venta (Tax ${taxes.salesTaxPct}% + Broker ${taxes.brokerFeePct}%)`
-        : `Buyback (${taxes.buybackPct}%)`;
+        : `Buyback (${taxes.buybackPct}% Sell)`;
 
     const textLines = [
       `DeepwellGuides · Calculadora de Minerales`,
@@ -543,7 +717,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                 <MapPin className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                 Estación de venta
               </span>
-              <span className="text-[11px] font-mono text-zinc-500">
+              <span className="text-[11px] font-mono text-zinc-400">
                 Actualizado: {formatTimeShort(activeStatus.lastUpdated)}
               </span>
             </div>
@@ -634,16 +808,14 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                 <>
                   <label className="flex items-center gap-1.5 text-xs text-zinc-300">
                     <span className="text-zinc-400">Sales Tax %</span>
-                    <input
-                      type="number"
+                    <DecimalPercentInput
+                      value={taxes.salesTaxPct}
                       min={0}
                       max={20}
-                      step={0.1}
-                      value={taxes.salesTaxPct}
-                      onChange={(e) =>
+                      onCommit={(next) =>
                         setTaxes((prev) => ({
                           ...prev,
-                          salesTaxPct: Math.max(0, Number(e.target.value) || 0),
+                          salesTaxPct: next,
                         }))
                       }
                       className="w-16 rounded-md bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 px-2 py-1 text-xs font-mono text-zinc-100"
@@ -652,16 +824,14 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                   {taxes.saleMode === 'sell-order' && (
                     <label className="flex items-center gap-1.5 text-xs text-zinc-300">
                       <span className="text-zinc-400">Broker Fee %</span>
-                      <input
-                        type="number"
+                      <DecimalPercentInput
+                        value={taxes.brokerFeePct}
                         min={0}
                         max={20}
-                        step={0.1}
-                        value={taxes.brokerFeePct}
-                        onChange={(e) =>
+                        onCommit={(next) =>
                           setTaxes((prev) => ({
                             ...prev,
-                            brokerFeePct: Math.max(0, Number(e.target.value) || 0),
+                            brokerFeePct: next,
                           }))
                         }
                         className="w-16 rounded-md bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 px-2 py-1 text-xs font-mono text-zinc-100"
@@ -671,17 +841,15 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                 </>
               ) : (
                 <label className="flex items-center gap-2 text-xs text-zinc-300">
-                  <span className="text-zinc-400">Tasa de Buyback (% sobre Buy)</span>
-                  <input
-                    type="number"
+                  <span className="text-zinc-400">Tasa de Buyback (% sobre Sell)</span>
+                  <DecimalPercentInput
+                    value={taxes.buybackPct}
                     min={10}
                     max={120}
-                    step={1}
-                    value={taxes.buybackPct}
-                    onChange={(e) =>
+                    onCommit={(next) =>
                       setTaxes((prev) => ({
                         ...prev,
-                        buybackPct: Math.max(0, Number(e.target.value) || 0),
+                        buybackPct: next,
                       }))
                     }
                     className="w-16 rounded-md bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 px-2 py-1 text-xs font-mono text-zinc-100"
@@ -702,7 +870,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
               <button
                 type="button"
                 onClick={() => setIsConfigOpen(true)}
-                className="underline font-semibold text-amber-300 hover:text-amber-200 shrink-0"
+                className="compact-control underline font-semibold text-amber-300 hover:text-amber-200 shrink-0"
               >
                 Ajustar Goonmetrics / Proxy
               </button>
@@ -744,7 +912,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
             </div>
 
             {/* Search & Compressed/Raw Toggle */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <search className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
                 <Search
                   className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -754,116 +922,214 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                   type="search"
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
-                  placeholder="Filtrar material (ej. Veldspar, Monazite, C540...)"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Filtrar material o rareza (ej. Dense, Prime, Monazite...)"
                   aria-label="Filtrar materiales del catálogo"
                   className="w-full rounded-lg bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 pl-8 pr-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500"
                 />
               </div>
 
-              {activeCategory !== 'gas' && (
-                <div
-                  className="inline-flex rounded-lg bg-zinc-900 p-1 border border-zinc-800 shrink-0"
-                  role="group"
-                  aria-label="Formato de compresión"
+              <div
+                className="inline-flex rounded-lg bg-zinc-900 p-1 border border-zinc-800 shrink-0"
+                role="group"
+                aria-label="Formato de compresión"
+              >
+                <button
+                  type="button"
+                  aria-pressed={compressedFilter === 'compressed'}
+                  onClick={() => setCompressedFilter('compressed')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    compressedFilter === 'compressed'
+                      ? 'bg-zinc-100 text-zinc-950'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={compressedFilter === 'compressed'}
-                    onClick={() => setCompressedFilter('compressed')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                      compressedFilter === 'compressed'
-                        ? 'bg-zinc-100 text-zinc-950'
-                        : 'text-zinc-400 hover:text-zinc-100'
-                    }`}
-                  >
-                    Comprimido
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={compressedFilter === 'raw'}
-                    onClick={() => setCompressedFilter('raw')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                      compressedFilter === 'raw'
-                        ? 'bg-zinc-100 text-zinc-950'
-                        : 'text-zinc-400 hover:text-zinc-100'
-                    }`}
-                  >
-                    Crudo
-                  </button>
-                </div>
-              )}
-            </div>
+                  Comprimido
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={compressedFilter === 'raw'}
+                  onClick={() => setCompressedFilter('raw')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    compressedFilter === 'raw'
+                      ? 'bg-zinc-100 text-zinc-950'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  Crudo
+                </button>
+              </div>
+            </search>
           </div>
 
-          {/* Catalog Items List */}
-          <div className="divide-y divide-zinc-800/70 max-h-[560px] overflow-y-auto">
-            {filteredCatalog.length === 0 ? (
+          {/* Catalog Items List (Unified with Rarity / Variant Sub-Menu across all 4 tabs) */}
+          <div className="divide-y divide-zinc-800/70 max-h-[600px] overflow-y-auto">
+            {catalogFamilies.length === 0 ? (
               <div className="p-8 text-center text-xs text-zinc-400">
                 No se encontraron materiales con ese filtro.
               </div>
             ) : (
-              filteredCatalog.map((item) => {
-                const qty = basketQtyById.get(item.typeId) ?? 0;
-                const { unitPrice } = resolveUnitPrice(
+              catalogFamilies.map(({ familyKey, base, variants, forceOpen }) => {
+                const baseQty = basketQtyById.get(base.typeId) ?? 0;
+                const subVariants = variants.slice(1);
+                const hasSubmenu = subVariants.length > 0;
+                const isOpen = hasSubmenu && (forceOpen || Boolean(expandedOreFamilies[familyKey]));
+                const activeSubCount = subVariants.filter(
+                  (v) => (basketQtyById.get(v.typeId) ?? 0) > 0
+                ).length;
+                const { unitPrice: basePrice } = resolveUnitPrice(
                   selectedStation,
-                  item.typeId,
+                  base.typeId,
                   taxes.saleMode,
                   pricesByStation[selectedStation],
                   manualOverrides
                 );
+                const submenuId = `rarities-${familyKey}`;
+                const isIce = base.category === 'ice';
+                const step = isIce ? 10 : 100;
+                const quickSteps = isIce ? [10, 100] : [1000, 10000];
+                const submenuLabel =
+                  base.category === 'ore' || base.category === 'moon' ? 'Rarezas' : 'Variantes';
+
                 return (
-                  <div
-                    key={item.typeId}
-                    className={`px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors ${
-                      qty > 0 ? 'bg-amber-500/5' : 'hover:bg-zinc-900/60'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={getEveIconUrl(item.typeId)}
-                        alt=""
-                        width={32}
-                        height={32}
-                        loading="lazy"
-                        className="w-8 h-8 rounded-md bg-zinc-900 border border-zinc-800 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-semibold text-zinc-100 truncate">
-                          {item.name}
+                  <div key={familyKey} className="bg-zinc-950">
+                    <div
+                      className={`px-3.5 py-3 flex items-center justify-between gap-3 transition-colors ${
+                        baseQty > 0 || activeSubCount > 0 ? 'bg-amber-500/5' : 'hover:bg-zinc-900/50'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <img
+                          src={getEveIconUrl(base.typeId)}
+                          alt=""
+                          width={34}
+                          height={34}
+                          loading="lazy"
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-md bg-zinc-900 border border-zinc-800 shrink-0 mt-0.5"
+                        />
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs sm:text-sm font-semibold text-zinc-100 truncate">
+                              {base.name}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
+                            <span>{base.subGroup}</span>
+                            <span>·</span>
+                            <span className="font-mono tabular-nums">{base.volumeM3} m³</span>
+                            <span>·</span>
+                            <span className="font-mono tabular-nums text-amber-300/90">
+                              {formatUnitPrice(basePrice)} ISK
+                            </span>
+                          </div>
+                          {hasSubmenu && (
+                            <button
+                              type="button"
+                              aria-expanded={isOpen}
+                              aria-controls={submenuId}
+                              onClick={() => toggleOreFamily(familyKey)}
+                              className={`compact-control inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold transition-colors ${
+                                isOpen || activeSubCount > 0
+                                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-300'
+                                  : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
+                              }`}
+                            >
+                              <Sparkles className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                              <span>
+                                {submenuLabel} ({subVariants.length})
+                              </span>
+                              {activeSubCount > 0 && (
+                                <span className="px-1 rounded bg-amber-500 text-zinc-950 text-[10px] font-mono font-bold">
+                                  {activeSubCount}
+                                </span>
+                              )}
+                              <ChevronDown
+                                className={`w-3 h-3 transition-transform duration-150 ${
+                                  isOpen ? 'rotate-180' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
-                          <span>{item.subGroup}</span>
-                          <span>·</span>
-                          <span className="font-mono">{item.volumeM3} m³</span>
-                          <span>·</span>
-                          <span className="font-mono text-amber-300/90">
-                            {formatUnitPrice(unitPrice)} ISK
-                          </span>
-                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        <QuantityStepper
+                          value={baseQty}
+                          step={step}
+                          quickSteps={quickSteps}
+                          label={`Cantidad de ${base.name}`}
+                          onChange={(next) => setItemQuantity(base.typeId, next)}
+                        />
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <input
-                        type="number"
-                        min={0}
-                        step={item.category === 'ice' ? 10 : 100}
-                        value={qty === 0 ? '' : qty}
-                        placeholder="0"
-                        aria-label={`Cantidad de ${item.name}`}
-                        onChange={(e) => setItemQuantity(item.typeId, Number(e.target.value))}
-                        className="w-20 sm:w-24 rounded-md bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 px-2 py-1 text-right text-xs font-mono text-zinc-100 placeholder-zinc-600"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => incrementItem(item.typeId, item.category === 'ice' ? 10 : 1000)}
-                        title={item.category === 'ice' ? 'Añadir +10' : 'Añadir +1,000'}
-                        aria-label={`Añadir unidades de ${item.name}`}
-                        className="p-1.5 rounded-md border border-zinc-800 bg-zinc-900 hover:border-amber-500/60 hover:text-amber-300 text-zinc-300 transition-colors"
+                    {isOpen && (
+                      <div
+                        id={submenuId}
+                        className="border-t border-zinc-800/80 bg-zinc-900/45 divide-y divide-zinc-800/60"
                       >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
+                        {subVariants.map((variant) => {
+                          const vQty = basketQtyById.get(variant.typeId) ?? 0;
+                          const { unitPrice: vPrice } = resolveUnitPrice(
+                            selectedStation,
+                            variant.typeId,
+                            taxes.saleMode,
+                            pricesByStation[selectedStation],
+                            manualOverrides
+                          );
+                          return (
+                            <div
+                              key={variant.typeId}
+                              className={`pl-8 pr-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                                vQty > 0 ? 'bg-amber-500/10' : 'hover:bg-zinc-900/70'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={getEveIconUrl(variant.typeId)}
+                                  alt=""
+                                  width={26}
+                                  height={26}
+                                  loading="lazy"
+                                  className="w-6 h-6 rounded bg-zinc-950 border border-zinc-800 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border ${getRarityBadgeClass(
+                                        variant.rarityTier
+                                      )}`}
+                                    >
+                                      {variant.rarityLabel}
+                                    </span>
+                                    <span className="text-xs font-medium text-zinc-100 truncate">
+                                      {variant.name}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] font-mono tabular-nums text-amber-300/85 mt-0.5">
+                                    {formatUnitPrice(vPrice)} ISK · {variant.volumeM3} m³
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                <QuantityStepper
+                                  value={vQty}
+                                  step={step}
+                                  quickSteps={quickSteps}
+                                  label={`Cantidad de ${variant.name}`}
+                                  onChange={(next) => setItemQuantity(variant.typeId, next)}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -954,12 +1220,12 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                   Cesta de Venta ({activeSummary.lines.length})
                 </h2>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 {activeStationOverridesCount > 0 && (
                   <button
                     type="button"
                     onClick={clearStationOverrides}
-                    className="inline-flex items-center gap-1 text-[11px] text-purple-300 hover:text-purple-200 underline"
+                    className="compact-control inline-flex items-center gap-1 text-[11px] text-purple-300 hover:text-purple-200 underline"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     <span>Restaurar precios manuales ({activeStationOverridesCount})</span>
@@ -969,7 +1235,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                   <button
                     type="button"
                     onClick={() => setBasket([])}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-zinc-400 hover:text-rose-300 transition-colors"
+                    className="compact-control inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-zinc-400 hover:text-rose-300 transition-colors"
                   >
                     <Trash2 className="w-3 h-3" aria-hidden="true" />
                     <span>Vaciar</span>
@@ -1017,40 +1283,28 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                               <div className="font-semibold text-zinc-100 truncate max-w-[140px] sm:max-w-[190px]">
                                 {line.item.name}
                               </div>
-                              <div className="text-[10px] font-mono text-zinc-500">
+                              <div className="text-[10px] font-mono text-zinc-400">
                                 {formatVolume(line.totalVolumeM3)}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="py-2 px-2 text-right">
-                          <input
-                            type="number"
-                            min={0}
+                          <QuantityStepper
+                            compact
                             value={line.quantity}
-                            aria-label={`Editar cantidad de ${line.item.name}`}
-                            onChange={(e) => setItemQuantity(line.item.typeId, Number(e.target.value))}
-                            className="w-16 sm:w-20 rounded bg-zinc-900 border border-zinc-800 focus:border-amber-500/70 px-1.5 py-1 text-right font-mono text-zinc-100"
+                            step={line.item.category === 'ice' ? 10 : 100}
+                            label={`Editar cantidad de ${line.item.name}`}
+                            onChange={(next) => setItemQuantity(line.item.typeId, next)}
                           />
                         </td>
                         <td className="py-2 px-2 text-right">
-                          <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            value={
-                              line.isManualOverride
-                                ? line.unitPrice
-                                : Number(line.unitPrice.toFixed(2))
-                            }
-                            aria-label={`Precio unitario de ${line.item.name}`}
-                            title="Editable: sobrescribe el precio unitario para esta estación"
-                            onChange={(e) => handleManualPriceChange(line.item.typeId, e.target.value)}
-                            className={`w-20 sm:w-24 rounded px-1.5 py-1 text-right font-mono border ${
-                              line.isManualOverride
-                                ? 'bg-purple-500/10 border-purple-500/50 text-purple-200'
-                                : 'bg-zinc-900 border-zinc-800 focus:border-amber-500/70 text-zinc-200'
-                            }`}
+                          <InlinePriceInput
+                            key={`${selectedStation}-${taxes.saleMode}-${line.item.typeId}`}
+                            unitPrice={line.unitPrice}
+                            isManualOverride={line.isManualOverride}
+                            ariaLabel={`Precio unitario de ${line.item.name}`}
+                            onCommit={(rawValue) => handleManualPriceChange(line.item.typeId, rawValue)}
                           />
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-semibold text-amber-300 whitespace-nowrap">
@@ -1061,7 +1315,7 @@ export function MineralCalculatorPage({ visualMode }: MineralCalculatorPageProps
                             type="button"
                             onClick={() => setItemQuantity(line.item.typeId, 0)}
                             aria-label={`Quitar ${line.item.name}`}
-                            className="p-1 rounded text-zinc-500 hover:text-rose-400 transition-colors"
+                            className="compact-control p-1 rounded text-zinc-400 hover:text-rose-400 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>

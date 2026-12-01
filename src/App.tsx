@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { CloneFilter, ShipMiniGuideId, VisualMode } from './types';
 import { useHashRoute } from './router/useHashRoute';
 import { PORTAL_GUIDES } from './data/portalGuides';
@@ -26,11 +27,16 @@ import { FilterBanner } from './components/layout/FilterBanner';
 import { Footer } from './components/layout/Footer';
 import { MobileModuleDrawerHandle } from './components/layout/MobileModuleDrawer';
 import { HubPage } from './pages/HubPage';
-import { MineralCalculatorPage } from './tools/mineral-calculator/MineralCalculatorPage';
 import { MiningGuideLayout } from './guides/mining/MiningGuideLayout';
 import { IndustryGuideLayout } from './guides/industry/IndustryGuideLayout';
 import { ExplorationGuideLayout } from './guides/exploration/ExplorationGuideLayout';
 import { SpecialtyTab } from './guides/mining/sections/SpecialtiesSection';
+
+const MineralCalculatorPage = lazy(() =>
+  import('./tools/mineral-calculator/MineralCalculatorPage').then((m) => ({
+    default: m.MineralCalculatorPage,
+  }))
+);
 
 const VISUAL_MODE_STORAGE_KEY = 'deepwell-visual-mode';
 
@@ -414,7 +420,22 @@ export function App() {
             onResetFilters={handleResetFilters}
           />
         ) : route.view === 'tool' ? (
-          <MineralCalculatorPage visualMode={visualMode} />
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-zinc-800 bg-zinc-950 p-8 sm:p-12 flex flex-col items-center justify-center gap-3 text-center"
+              >
+                <Loader2 className="w-6 h-6 animate-spin text-amber-400" aria-hidden="true" />
+                <span className="text-xs sm:text-sm font-mono text-zinc-300">
+                  Cargando Calculadora de Minerales...
+                </span>
+              </div>
+            }
+          >
+            <MineralCalculatorPage visualMode={visualMode} />
+          </Suspense>
         ) : route.guideId === 'industry' ? (
           <IndustryGuideLayout
             activeModule={route.moduleId}

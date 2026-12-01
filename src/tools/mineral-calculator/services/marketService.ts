@@ -151,25 +151,33 @@ export async function fetchJitaPrices(forceRefresh = false): Promise<{
   const nowIso = new Date().toISOString();
   const merged: StationPriceMap = {};
 
-  for (const chunk of chunks) {
-    const url = `https://market.fuzzwork.co.uk/aggregates/?station=${stationId}&types=${chunk.join(',')}`;
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Fuzzwork HTTP ${response.status}`);
-    }
-    const json = (await response.json()) as FuzzworkResponse;
-    for (const [idStr, entry] of Object.entries(json)) {
-      const typeId = Number(idStr);
-      if (!Number.isFinite(typeId)) continue;
-      const buy = toNumber(entry.buy?.max || entry.buy?.percentile || entry.buy?.weightedAverage);
-      const sell = toNumber(entry.sell?.min || entry.sell?.percentile || entry.sell?.weightedAverage);
-      merged[typeId] = {
-        buy,
-        sell,
-        source: 'fuzzwork',
-        updatedAt: nowIso,
-      };
-    }
+  const chunkResults = await Promise.all(
+    chunks.map(async (chunk) => {
+      const url = `https://market.fuzzwork.co.uk/aggregates/?station=${stationId}&types=${chunk.join(',')}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Fuzzwork HTTP ${response.status}`);
+      }
+      const json = (await response.json()) as FuzzworkResponse;
+      const chunkMap: StationPriceMap = {};
+      for (const [idStr, entry] of Object.entries(json)) {
+        const typeId = Number(idStr);
+        if (!Number.isFinite(typeId)) continue;
+        const buy = toNumber(entry.buy?.max || entry.buy?.percentile || entry.buy?.weightedAverage);
+        const sell = toNumber(entry.sell?.min || entry.sell?.percentile || entry.sell?.weightedAverage);
+        chunkMap[typeId] = {
+          buy,
+          sell,
+          source: 'fuzzwork',
+          updatedAt: nowIso,
+        };
+      }
+      return chunkMap;
+    })
+  );
+
+  for (const chunkMap of chunkResults) {
+    Object.assign(merged, chunkMap);
   }
 
   writeCache(cacheKey, merged);
@@ -259,33 +267,42 @@ export async function fetchGoonmetricsStationPrices(
 
   // Goonmetrics allows up to 50 type_ids per request
   const chunks = chunkArray(typeIds, 50);
+  const batches = chunkArray(chunks, 3);
   const nowIso = new Date().toISOString();
   const merged: StationPriceMap = {};
 
-  for (const chunk of chunks) {
-    const url = buildGoonmetricsUrl(config.endpointUrl, gmStationId, chunk);
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Goonmetrics HTTP ${response.status}`);
-    }
-    const contentType = response.headers.get('content-type') ?? '';
-    const text = await response.text();
+  for (const batch of batches) {
+    const batchResults = await Promise.all(
+      batch.map(async (chunk) => {
+        const url = buildGoonmetricsUrl(config.endpointUrl, gmStationId, chunk);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Goonmetrics HTTP ${response.status}`);
+        }
+        const contentType = response.headers.get('content-type') ?? '';
+        const text = await response.text();
 
-    if (contentType.includes('application/json') || text.trim().startsWith('{')) {
-      const json = JSON.parse(text) as Record<string, { buy?: number; sell?: number }>;
-      for (const [idStr, entry] of Object.entries(json)) {
-        const typeId = Number(idStr);
-        if (!Number.isFinite(typeId)) continue;
-        merged[typeId] = {
-          buy: toNumber(entry.buy),
-          sell: toNumber(entry.sell),
-          source: 'goonmetrics',
-          updatedAt: nowIso,
-        };
-      }
-    } else {
-      const parsedChunk = parseGoonmetricsXml(text, nowIso);
-      Object.assign(merged, parsedChunk);
+        if (contentType.includes('application/json') || text.trim().startsWith('{')) {
+          const json = JSON.parse(text) as Record<string, { buy?: number; sell?: number }>;
+          const chunkMap: StationPriceMap = {};
+          for (const [idStr, entry] of Object.entries(json)) {
+            const typeId = Number(idStr);
+            if (!Number.isFinite(typeId)) continue;
+            chunkMap[typeId] = {
+              buy: toNumber(entry.buy),
+              sell: toNumber(entry.sell),
+              source: 'goonmetrics',
+              updatedAt: nowIso,
+            };
+          }
+          return chunkMap;
+        }
+        return parseGoonmetricsXml(text, nowIso);
+      })
+    );
+
+    for (const chunkMap of batchResults) {
+      Object.assign(merged, chunkMap);
     }
   }
 
